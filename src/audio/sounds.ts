@@ -30,13 +30,13 @@ export interface SoundDef {
 
 const defs = {
   // One-shots
-  launch: { gain: 0.8 },
-  shot: { gain: 0.35, jitter: 1, voices: 4 },
-  impact: { gain: 0.3, jitter: 2, voices: 3, cooldown: 0.05 },
-  explode_small: { gain: 0.8, jitter: 1.5, voices: 4 },
-  explode_jet: { gain: 0.8, jitter: 1, voices: 3 },
-  explode_fuel: { gain: 0.8, jitter: 1, voices: 3 },
-  explode_bridge: { gain: 1 },
+  launch: { gain: 0.62 },
+  shot: { gain: 0.48, jitter: 0.6, voices: 4 },
+  impact: { gain: 0.38, jitter: 1.2, voices: 3, cooldown: 0.05 },
+  explode_small: { gain: 0.9, jitter: 0.8, voices: 4 },
+  explode_jet: { gain: 0.9, jitter: 0.8, voices: 3 },
+  explode_fuel: { gain: 0.9, jitter: 0.8, voices: 3 },
+  explode_bridge: { gain: 1.15 },
   checkpoint: { gain: 0.5, bus: 'ui' },
   crash: { gain: 1 },
   fuel_full: { gain: 0.45, bus: 'ui' },
@@ -45,20 +45,20 @@ const defs = {
   game_over: { gain: 0.6, bus: 'ui' },
 
   // Loops
-  engine_low: { gain: 0.45, loop: true },
-  engine_mid: { gain: 0.3, loop: true },
-  engine_high: { gain: 0.12, loop: true },
+  engine_low: { gain: 0.38, loop: true },
+  engine_mid: { gain: 0.42, loop: true },
+  engine_high: { gain: 0.5, loop: true },
   refuel: { gain: 0.35, loop: true },
   low_fuel: { gain: 0.3, bus: 'ui', loop: true },
   jet_pass: { gain: 0.5, loop: true },
-  heli_rotor: { gain: 0.35, loop: true },
+  heli_rotor: { gain: 0.64, loop: true, rate: 0.91 },
 
   // Music stems: same length and tempo, started together
-  music_1: { gain: 0.8, bus: 'music', loop: true },
-  music_2: { gain: 0.8, bus: 'music', loop: true },
-  music_3: { gain: 0.8, bus: 'music', loop: true },
-  music_4: { gain: 0.8, bus: 'music', loop: true },
-  music_tension: { gain: 0.8, bus: 'music', loop: true },
+  music_1: { gain: 0.68, bus: 'music', loop: true },
+  music_2: { gain: 0.65, bus: 'music', loop: true },
+  music_3: { gain: 0.62, bus: 'music', loop: true },
+  music_4: { gain: 0.62, bus: 'music', loop: true },
+  music_tension: { gain: 0.58, bus: 'music', loop: true },
 } satisfies Record<string, SoundDef>;
 
 export type SoundId = keyof typeof defs;
@@ -67,7 +67,7 @@ export const SOUND_IDS = Object.keys(SOUNDS) as SoundId[];
 
 export const ENGINE = {
   /** Playback rate at the slowest flight speed. */
-  rateSlow: 0.8,
+  rateSlow: 0.67,
   /** Playback rate at the fastest flight speed. */
   rateFast: 1.35,
   /** Engine level while waiting to launch. */
@@ -86,7 +86,7 @@ export const MIX = {
   /** Distance ahead at which one-shots play at half volume. */
   halfDistance: 150,
   /** Play synthesised stand-ins for sounds that have no file. */
-  placeholders: true,
+  placeholders: false,
 };
 
 export interface MusicLayer {

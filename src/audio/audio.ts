@@ -2,7 +2,7 @@ import type { Entity, EntityKind } from '../game/entities';
 import type { Game, GameEvent } from '../game/game';
 import { LOW_FUEL, SPEED_FAST, SPEED_SLOW } from '../game/tuning';
 import { AudioEngine, Loop } from './engine';
-import { clamp, distanceGain, layerWeights, panFor } from './mix';
+import { clamp, distanceCutoff, distanceGain, layerWeights, panFor } from './mix';
 import { Music } from './music';
 import { ENGINE, MIX, type SoundId } from './sounds';
 
@@ -113,9 +113,14 @@ export class GameAudio {
     }
   }
 
-  /** Pan and distance for something at (x, y). */
+  /** Pan, distance attenuation and air-absorption for something at (x, y). */
   private at(game: Game, x: number, y: number) {
-    return { pan: panFor(x - game.x, MIX.panWidth), gain: distanceGain(y - game.y, MIX.halfDistance) };
+    const dy = y - game.y;
+    return {
+      pan: panFor(x - game.x, MIX.panWidth),
+      gain: distanceGain(dy, MIX.halfDistance),
+      lpf: distanceCutoff(dy, MIX.halfDistance),
+    };
   }
 
   /** The nearest helicopter ahead drives one rotor loop. */
@@ -127,7 +132,7 @@ export class GameAudio {
     }
     if (!playing || !nearest) return this.heli.set(0);
     const dy = Math.abs(nearest.y - game.y);
-    this.heli.set(1 - dy / HELI_RANGE, 1, panFor(nearest.x - game.x, MIX.panWidth));
+    this.heli.set(1 - dy / HELI_RANGE, 1, panFor(nearest.x - game.x, MIX.panWidth), 0.08, distanceCutoff(dy, MIX.halfDistance));
   }
 
   /** Each jet in flight gets its own loop, panned and pitched as it crosses. */

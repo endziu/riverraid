@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceGain, layerWeights, matchFiles, panFor } from './mix';
+import { distanceCutoff, distanceGain, layerWeights, matchFiles, panFor } from './mix';
 
 describe('matchFiles', () => {
   const ids = ['shot', 'engine_low', 'music_1', 'music_tension'] as const;
@@ -44,8 +44,11 @@ describe('panning and distance', () => {
     expect(panFor(100, 40)).toBe(1);
   });
 
-  it('halves gain at the half distance', () => {
+  it('halves gain at the half distance and rolls off highs with distance', () => {
     expect(distanceGain(5, 150)).toBe(1);
     expect(distanceGain(160, 150)).toBeCloseTo(0.5);
+    expect(distanceCutoff(5, 150)).toBeCloseTo(20000);
+    expect(distanceCutoff(160, 150)).toBeLessThan(8000);
+    expect(distanceCutoff(160, 150)).toBeGreaterThan(2400);
   });
 });

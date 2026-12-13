@@ -10,6 +10,8 @@ export interface PlayOptions {
   pan?: number;
   gain?: number;
   rate?: number;
+  /** Low-pass cutoff in Hz for distance air-absorption (omitted or ≥18 kHz = full bandwidth). */
+  lpf?: number;
   /** Seconds from now. */
   delay?: number;
 }
@@ -121,12 +123,18 @@ export class AudioEngine {
     });
     const gain = new GainNode(this.ctx, { gain: def.gain * (opts.gain ?? 1) });
     const panner = new StereoPannerNode(this.ctx, { pan: opts.pan ?? 0 });
-    source.connect(gain).connect(panner).connect(this.buses[def.bus ?? 'sfx']);
+    const filter =
+      opts.lpf !== undefined && opts.lpf < 18000
+        ? new BiquadFilterNode(this.ctx, { type: 'lowpass', frequency: opts.lpf, Q: 0.7 })
+        : null;
+    if (filter) source.connect(filter).connect(gain).connect(panner).connect(this.buses[def.bus ?? 'sfx']);
+    else source.connect(gain).connect(panner).connect(this.buses[def.bus ?? 'sfx']);
     const voice = { source, gain };
     voices.push(voice);
     source.onended = () => {
       const i = voices.indexOf(voice);
       if (i >= 0) voices.splice(i, 1);
+      filter?.disconnect();
       panner.disconnect();
     };
     source.start(now + (opts.delay ?? 0));
@@ -198,18 +206,20 @@ function release(v: Voice, now: number): void {
  */
 export class Loop {
   private source: AudioBufferSourceNode | null = null;
+  private readonly filter: BiquadFilterNode;
   private readonly gain: GainNode;
   private readonly panner: StereoPannerNode;
-  private last = { gain: -1, rate: -1, pan: -2 };
+  private last = { gain: -1, rate: -1, pan: -2, lpf: -1 };
   private silentSince = -1;
 
   constructor(
     private readonly engine: AudioEngine,
     readonly id: SoundId,
   ) {
+    this.filter = new BiquadFilterNode(engine.ctx, { type: 'lowpass', frequency: 20000, Q: 0.7 });
     this.gain = new GainNode(engine.ctx, { gain: 0 });
     this.panner = new StereoPannerNode(engine.ctx);
-    this.gain.connect(this.panner).connect(engine.buses[SOUNDS[id].bus ?? 'sfx']);
+    this.filter.connect(this.gain).connect(this.panner).connect(engine.buses[SOUNDS[id].bus ?? 'sfx']);
   }
 
   get idle(): boolean {
@@ -217,7 +227,7 @@ export class Loop {
   }
 
   /** `level` 0–1 scales the sound's gain; `smoothing` is the fade time constant in seconds. */
-  set(level: number, rate = 1, pan = 0, smoothing = 0.08): void {
+  set(level: number, rate = 1, pan = 0, smoothing = 0.08, lpf = 20000): void {
     if (level > 0 && !this.source) this.start();
     const source = this.source;
     if (!source) return;
@@ -229,7 +239,8 @@ export class Loop {
     const r = rate * (def.rate ?? 1);
     if (Math.abs(r - this.last.rate) > 1e-4) source.playbackRate.setTargetAtTime(r, now, 0.05);
     if (Math.abs(pan - this.last.pan) > 1e-3) this.panner.pan.setTargetAtTime(pan, now, 0.05);
-    this.last = { gain, rate: r, pan };
+    if (Math.abs(lpf - this.last.lpf) > 25) this.filter.frequency.setTargetAtTime(lpf, now, 0.08);
+    this.last = { gain, rate: r, pan, lpf };
 
     if (level > 0) this.silentSince = -1;
     else if (this.silentSince < 0) this.silentSince = now;
@@ -246,6 +257,7 @@ export class Loop {
 
   dispose(): void {
     this.stop();
+    this.filter.disconnect();
     this.panner.disconnect();
   }
 
@@ -257,10 +269,10 @@ export class Loop {
       buffer: buffers[Math.floor(Math.random() * buffers.length)],
       loop: true,
     });
-    this.source.connect(this.gain);
+    this.source.connect(this.filter);
     this.gain.gain.cancelScheduledValues(now);
     this.gain.gain.setValueAtTime(0, now);
-    this.last = { gain: 0, rate: -1, pan: -2 };
+    this.last = { gain: 0, rate: -1, pan: -2, lpf: -1 };
     this.source.start();
   }
 }

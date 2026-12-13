@@ -14,6 +14,12 @@ export function distanceGain(dy: number, half: number): number {
   return half / (half + Math.max(0, Math.abs(dy) - 10));
 }
 
+/** Atmospheric air-absorption low-pass cutoff (Hz): crisp nearby, warmer far down the canyon. */
+export function distanceCutoff(dy: number, half: number): number {
+  const g = distanceGain(dy, half);
+  return 2400 + 17600 * g * g;
+}
+
 /** Equal-power crossfade weights across `count` layers as `s` goes 0 → 1. */
 export function layerWeights(s: number, count: number): number[] {
   const p = clamp(s, 0, 1) * (count - 1);
