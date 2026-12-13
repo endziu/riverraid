@@ -71,7 +71,7 @@ These are open for discussion. Pick what fits once audio and visuals feel good.
 
 - [ ] Split three.js into its own chunk (silences the 600 kB warning and helps caching).
 - [ ] Use instanced meshes for entities if counts grow. Profile on a mid-range laptop GPU.
-- [ ] Add `npm run deploy` (build, then `surge dist riverride.surge.sh`). Optionally, a GitHub Action to deploy on push to `master`.
+- [ ] Add `npm run deploy` (build, then `surge dist riverride.surge.sh`). Optionally, a GitHub Action to deploy on push to `main`.
 - [ ] Favicon, page title with the final name, and Open Graph image and meta tags.
 
 ---
